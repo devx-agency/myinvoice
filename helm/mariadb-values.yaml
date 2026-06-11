@@ -1,0 +1,33 @@
+# values.yaml — MariaDB standalone with preset and metrics
+architecture: standalone
+
+auth:
+  database: tomasz
+  username: app
+  existingSecret: "mariadb-secrets"
+  existingSecretRootPasswordKey: mariadb-root-password
+  existingSecretUserPasswordKey: mariadb-user-password
+  existingSecretReplicationPasswordKey: mariadb-replication-password
+
+config:
+  preset: oltp # optimized for transactional workloads
+  myCnf: |
+    # extra my.cnf content appended after the generated config
+    max_connections = 500
+
+standalone:
+  persistence:
+    enabled: true
+    size: 20Gi
+  resources:
+    requests:
+      memory: 128Mi
+      cpu: 50m
+
+metrics:
+  enabled: false
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+    labels:
+      release: prometheus

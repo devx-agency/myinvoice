@@ -1,0 +1,356 @@
+commonLabels: {}
+
+commonAnnotations: {}
+
+namespace: 'my-invoice'
+
+image:
+  repository: europe-central2-docker.pkg.dev/devx-f35b9/devx/my-invoice/my-invoice-app
+  tag: v0.0.1
+  pullPolicy: IfNotPresent
+  pullSecrets:
+    - gcr-json-key
+
+replicaCount: 1
+
+# @param affinity - to enable selecting the specific node
+# find better solution in the future, but now we need this to prevent scheduling to different node than PVC
+affinity: {}
+
+## @param envVars environment variables to be set on containers
+## E.g:
+## envVars:
+##   - name: FOO
+##     value: BAR
+##
+envVars: []
+
+updateStrategy:
+  type: RollingUpdate
+  rollingUpdate: {}
+
+podLabels: {}
+
+podAnnotations: {}
+
+resources:
+  limits: {}
+  requests:
+    memory: 256Mi
+    cpu: 100m
+
+containerPorts:
+  http: 80
+
+podSecurityContext:
+  enabled: true
+  fsGroup: 33
+  fsGroupChangePolicy: OnRootMismatch
+
+containerSecurityContext:
+  enabled: false
+
+volumePermissions:
+  enabled: true
+  image: busybox:1.36
+  runAsUser: 0
+
+persistence:
+  existingClaim: ""
+  storageClass: ""
+  accessModes:
+    - ReadWriteOnce
+  size: 5Gi
+
+config:
+  existingSecret: ""
+  key: cfg.php
+  cfgPhp: |
+    <?php
+    return [
+        'app' => [
+            'env' => 'production',
+            'debug' => false,
+            'url' => 'https://dev.example.com',
+            'pepper' => 'CHANGE-ME',
+            'secret_encryption_key' => '',
+            'timezone' => 'Europe/Prague',
+            'locale_default' => 'cs',
+        ],
+        'db' => [
+            'host' => '127.0.0.1',
+            'port' => 3306,
+            'name' => 'myinvoice',
+            'user' => 'root',
+            'pass' => 'CHANGE-ME',
+            'charset' => 'utf8mb4',
+            'socket' => null,
+            'dump_tool' => '',
+            'backup_skip_routines' => false,
+        ],
+        'redis' => [
+            'enabled' => false,
+            'host' => '127.0.0.1',
+            'port' => 6379,
+            'auth' => null,
+            'db' => 0,
+            'prefix' => 'myinvoice:dev:',
+        ],
+        'session' => [
+            'driver' => 'auto',
+            'lifetime_days' => 30,
+            'cookie_name' => '__Host-myinvoice_session',
+            'cookie_secure' => true,
+            'cookie_samesite' => 'Lax',
+        ],
+        'auth' => [
+            'require_totp' => false,
+            'email_otp' => [
+                'enabled' => false,
+                'code_ttl_minutes' => 10,
+                'max_attempts' => 5,
+                'resend_cooldown_seconds' => 60,
+                'trusted_device_days' => 30,
+                'trusted_cookie_name' => '__Host-myinvoice_td',
+            ],
+        ],
+        'smtp' => [
+            'host' => 'smtp.example.com',
+            'port' => 587,
+            'encryption' => 'tls',
+            'auth_enabled' => false,
+            'auth_type' => 'PLAIN',
+            'user' => 'CHANGE-ME',
+            'pass' => 'CHANGE-ME',
+            'oauth' => [
+                'provider' => null,
+                'client_id' => '',
+                'client_secret' => '',
+                'refresh_token' => '',
+            ],
+            'from_email' => 'noreply@example.com',
+            'from_name' => 'MyInvoice',
+            'reply_to_email' => '',
+            'reply_to_name' => '',
+            'cc_supplier_on_send' => false,
+            'cc_supplier_on_reminder' => false,
+            'verify_peer' => true,
+            'verify_peer_name' => true,
+            'allow_self_signed' => false,
+            'timeout' => 30,
+            'keepalive' => false,
+            'charset' => 'UTF-8',
+            'encoding' => '8bit',
+            'wordwrap' => 78,
+            'dkim' => [
+                'enabled' => false,
+                'domain' => 'example.com',
+                'selector' => 'myinvoice',
+                'passphrase' => '',
+                'private_key_path' => __DIR__ . '/private/dkim/myinvoice.pem',
+                'public_key_path' => __DIR__ . '/private/dkim/myinvoice.pub',
+                'dns_doc_path' => __DIR__ . '/private/dkim/dns.txt',
+            ],
+            'debug_level' => 0,
+            'debug_log_file' => '',
+            'max_retries' => 3,
+            'retry_delay_s' => 60,
+        ],
+        'smtp_log' => [
+            'enabled' => false,
+            'connector' => 'hmailserver',
+            'path' => 'C:\\Program Files (x86)\\hMailServer\\Logs\\hmailserver_*.log',
+            'max_files' => 60,
+            'max_bytes' => 20971520,
+            'window_events' => 5000,
+        ],
+        'ares' => [
+            'api' => 'https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty',
+            'cache_ttl' => 86400,
+            'timeout' => 5,
+        ],
+        'vies' => [
+            'rest_api' => 'https://ec.europa.eu/taxation_customs/vies/rest-api/ms',
+            'wsdl' => 'http://ec.europa.eu/taxation_customs/vies/services/checkVatService.wsdl',
+            'cache_ttl' => 10800,
+            'timeout' => 8,
+        ],
+        'logging' => [
+            'level' => 'info',
+            'path' => __DIR__ . '/log/app.log',
+            'max_files' => 90,
+        ],
+        'storage' => [
+            'invoices_dir' => __DIR__ . '/storage/invoices',
+            'uploads_dir' => __DIR__ . '/storage/uploads',
+            'backup_dir' => __DIR__ . '/storage/backup',
+            'sessions_dir' => __DIR__ . '/storage/sessions',
+            'cache_dir' => __DIR__ . '/storage/cache',
+        ],
+        'pdf_signing' => [
+            'enabled' => true,
+            'default_backend' => 'native',
+            'failure_policy' => 'fallback_unsigned',
+            'enabled_outputs' => [
+                'invoices' => true,
+                'work_reports' => true,
+            ],
+        ],
+        'signing' => [
+            'passphrase_file' => '',
+        ],
+        'qr' => [
+            'czk_constant_symbol' => '0308',
+        ],
+        'pagination' => [
+            'invoices_per_page' => 50,
+            'clients_per_page' => 50,
+            'projects_per_page' => 50,
+            'recurring_per_page' => 50,
+        ],
+        'varsymbol' => [
+            'templates' => [
+                'invoice' => '{YY}{MM}{CCC}',
+                'proforma' => '9{YY}{MM}{CCC}',
+                'credit_note' => '7{YY}{MM}{CCC}',
+            ],
+        ],
+        'rate_limits' => [
+            'login_per_min_per_ip' => 10,
+            'forgot_per_hour_per_email' => 3,
+            'mutation_per_min_per_user' => 120,
+            'read_per_min_per_user' => 1200,
+            'ares_per_min_per_user' => 30,
+            'ai_per_5min_per_user' => 30,
+            'setup_per_hour_per_ip' => 5,
+        ],
+        'brute_force' => [
+            'captcha_after' => 5,
+            'lockout_15m_at' => 10,
+            'lockout_24h_at' => 30,
+            'window_seconds' => [300, 900, 3600],
+        ],
+        'captcha' => [
+            'provider' => 'none',
+            'site_key' => 'CHANGE-ME',
+            'secret_key' => 'CHANGE-ME',
+            'verify_url' => 'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+            'script_url' => 'https://challenges.cloudflare.com/turnstile/v0/api.js',
+            'timeout' => 5,
+            'fail_open' => true,
+            'action' => 'login',
+        ],
+        'approval' => [
+            'token_ttl_days' => 30,
+            'reminder_after_days' => 5,
+            'max_reminders' => 3,
+            'cc_supplier_on_approval' => true,
+            'cc_supplier_on_approval_reminder' => true,
+        ],
+        'ip_allowlist' => [
+            'enabled' => false,
+            'mode' => 'block',
+            'allow' => [],
+            'apply_to' => 'all',
+            'trusted_proxies' => [],
+            'header' => 'X-Forwarded-For',
+        ],
+        'bank_import' => [
+            'scan_root' => '',
+            'allowed_exts' => ['gpc', 'txt'],
+            'auto_match' => true,
+            'partial_match_tolerance' => 1.00,
+        ],
+        'purchase_invoice' => [
+            'inbox_dir' => '',
+            'inbox_recursive' => true,
+            'allowed_exts' => ['pdf', 'isdoc', 'xml'],
+            'move_processed_to' => '',
+            'archive_storage' => __DIR__ . '/storage/purchase-invoices',
+        ],
+        'cron' => [
+            'cleanup' => [
+                'login_attempts_hours' => 24,
+                'password_resets_days' => 7,
+                'cache_ttl_days' => 30,
+                'pdf_cache_days' => 90,
+            ],
+            'backup' => [
+                'daily_retention_days' => 30,
+                'monthly_retention_days' => 365,
+                'output_dir' => __DIR__ . '/storage/backup',
+                'password' => '',
+            ],
+        ],
+    ];
+
+## @param extraVolumes Array to add extra volumes
+##
+volumes: []
+## @param extraVolumeMounts Array to add extra mount
+##
+volumeMounts: []
+
+livenessProbe:
+  enabled: true
+  httpGet:
+    path: /
+    port: 80
+    scheme: 'HTTP'
+    httpHeaders: []
+  initialDelaySeconds: 120
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 6
+  successThreshold: 1
+readinessProbe:
+  enabled: true
+  httpGet:
+    path: /
+    port: 80
+    scheme: 'HTTP'
+    httpHeaders: []
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 6
+  successThreshold: 1
+startupProbe:
+  enabled: false
+  httpGet:
+    path: /
+    port: 80
+    scheme: 'HTTP'
+    httpHeaders: []
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 6
+  successThreshold: 1
+
+customLivenessProbe: {}
+customReadinessProbe: {}
+customStartupProbe: {}
+
+service:
+  type: ClusterIP
+  ports:
+    http: 80
+  targetPorts:
+    http: 80
+  nodePorts:
+    http: ""
+    https: ""
+  sessionAffinity: None
+  clusterIP: ""
+  loadBalancerIP: ""
+  loadBalancerSourceRanges: []
+  externalTrafficPolicy: Cluster
+  annotations: {}
+  extraPorts: []
+
+serviceAccount:
+  create: false
+  name: ""
+  automountServiceAccountToken: true
+  annotations: {}
